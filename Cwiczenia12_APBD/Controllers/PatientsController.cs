@@ -1,0 +1,24 @@
+using Cwiczenia12_APBD.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Cwiczenia12_APBD.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class PatientsController : ControllerBase
+    {
+        private readonly IDbService _dbService;
+
+        public PatientsController(IDbService dbService)
+        {
+            _dbService = dbService;
+        }
+        [HttpGet]
+        public async Task<IActionResult> Get([FromQuery]string? search)
+        {
+            var result = await _dbService.GetPatients(search);
+            return Ok(result);
+        }
+    }
+}
