@@ -1,4 +1,7 @@
-﻿namespace Cwiczenia12_APBD.DTOs;
+﻿using System;
+using System.Collections.Generic;
+
+namespace Cwiczenia12_APBD.DTOs;
 
 public class GetPatientsDTO
 {

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http.HttpResults;
+﻿using System;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Cwiczenia12_APBD.Exceptions;
 

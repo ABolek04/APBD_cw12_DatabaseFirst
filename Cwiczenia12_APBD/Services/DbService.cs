@@ -1,5 +1,11 @@
-﻿using Cwiczenia12_APBD.Data;
+﻿using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Cwiczenia12_APBD.Data;
 using Cwiczenia12_APBD.DTOs;
+using Cwiczenia12_APBD.Exceptions;
+using Cwiczenia12_APBD.Models;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cwiczenia12_APBD.Services;
@@ -70,5 +76,48 @@ public class DbService : IDbService
             }).ToListAsync();
         return result;
     }
-    
+
+    public async Task AssignBeds(string pesel, AssignBedDTO assignBedDto)
+    {
+        if (assignBedDto.To != null && assignBedDto.To < assignBedDto.From)
+        {
+            throw new ArgumentException("Data zakończenia nie może być przed datą rozpoczęcia");
+        }
+        using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            var patient = await _context.Patients.AnyAsync(p => p.Pesel == pesel);
+            if (!patient)
+            {
+                throw new NotFoundException("Nie ma takiego pacjenta");
+            }
+
+            var bed = await _context.Beds
+                .Where(b => (b.BedType.Name == assignBedDto.BedType) && (b.Room.Ward.Name == assignBedDto.Ward))
+                .Where(b => !b.BedAssignments.Any(
+                    ba => (assignBedDto.To == null || assignBedDto.To > ba.From) && 
+                          (ba.To == null || assignBedDto.From < ba.To))
+                ).FirstOrDefaultAsync();
+            if (bed == null)
+            {
+                throw new NotFoundException("Dane łóżka są niezgodne");
+            }
+
+            var newBedAssignment = new BedAssignment()
+            {
+                PatientPesel = pesel,
+                BedId = bed.Id,
+                From =  assignBedDto.From,
+                To =  assignBedDto.To
+            };
+            await _context.BedAssignments.AddAsync(newBedAssignment);
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch(Exception e)
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+    }
 }
